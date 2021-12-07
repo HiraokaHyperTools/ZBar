@@ -52,7 +52,7 @@
  */
 # define InitializeMagick(f) MagickWandGenesis()
 # define DestroyMagick MagickWandTerminus
-# define MagickSetImageIndex MagickSetIteratorIndex
+# define MagickSetImageIndex2(a,b,c) MagickSetIteratorIndex(a,b)
 
 /* in 6.4.5.4 MagickGetImagePixels changed to MagickExportImagePixels.
  * (still not sure this check is quite right...
@@ -156,7 +156,7 @@ static int scan_image (const char *filename)
         if(exit_code == 3)
             return(-1);
 
-        if(!MagickSetImageIndex(images, seq) && dump_error(images))
+        if(!MagickSetImageIndex2(images, seq, super) && dump_error(images))
             return(-1);
 
         zbar_image_t *zimage = zbar_image_create();
