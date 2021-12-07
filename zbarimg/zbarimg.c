@@ -64,7 +64,7 @@
 # endif
 #endif
 
-#if !defined(HAVE_GRAPHICSMAGICK) && !defined(HAVE_IMAGEMAGICK)
+#ifdef HAVE_CXIMAGE
 # include "cximage_for_zbar.h"
 #endif
 

@@ -56,6 +56,12 @@ AC_SUBST([AM_CXXFLAGS])
 
 dnl windows build
 
+AC_ARG_ENABLE([win32],
+  [AS_HELP_STRING([--enable-win32],
+    [enable WIN32])],
+  [],
+  [enable_win32="no"])
+
 AC_CANONICAL_HOST
 case $host_os in
   *cygwin* | *mingw* | *uwin* | *djgpp* | *ems* )
@@ -66,7 +72,7 @@ case $host_os in
     win32="no"
   ;;
 esac
-AM_CONDITIONAL([WIN32], [test "x$win32" = "xyes"])
+AM_CONDITIONAL([WIN32], [test "x$win32" = "xyes" && test "x$enable_win32" = "xyes"])
 
 dnl programs
 
@@ -141,6 +147,10 @@ dnl libraries
 
 AC_SEARCH_LIBS([clock_gettime], [rt])
 AM_ICONV()
+
+AS_IF([test "x$am_cv_func_iconv" != "xyes"],
+  [AC_MSG_ERROR([install libiconv])]
+)
 
 dnl poll support
 

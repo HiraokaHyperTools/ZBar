@@ -2,6 +2,8 @@
 
 #define HAVE_LANGINFO_CODESET 0
 
+#define HAVE_CXIMAGE 1
+
 /* whether to build support for Code 128 symbology */
 #define ENABLE_CODE128 1
 
