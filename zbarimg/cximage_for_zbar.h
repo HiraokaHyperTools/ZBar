@@ -1,6 +1,18 @@
 
 #pragma once
 
+#define MagickBooleanType int
+#define ssize_t size_t
+#define MagickRealType void
+
+typedef enum {
+	SquareKernel
+} KernelInfoType;
+
+typedef enum {
+	ErodeMorphology
+} MorphologyMethod;
+
 typedef enum {
 	UndefinedException, WarningException = 300, ResourceLimitWarning = 300, TypeWarning = 305,
 	OptionWarning = 310, DelegateWarning = 315, MissingDelegateWarning = 320, CorruptImageWarning = 325,
@@ -31,6 +43,58 @@ typedef enum
 	FloatPixel,
 	DoublePixel
 } StorageType;
+
+typedef enum
+{
+	UndefinedType,
+	BilevelType,
+	GrayscaleType,
+	GrayscaleMatteType,
+	PaletteType,
+	PaletteMatteType,
+	TrueColorType,
+	TrueColorMatteType,
+	ColorSeparationType
+} ImageType;
+
+typedef struct
+{
+	double
+		rho,
+		sigma,
+		xi,
+		psi,
+		chi;
+} GeometryInfo;
+
+typedef struct {
+	KernelInfoType
+		type;
+
+	size_t
+		width,
+		height;
+
+	ssize_t
+		x,
+		y;
+
+	MagickRealType
+		*values;
+
+	double
+		minimum,
+		maximum,
+		negative_range,
+		positive_range,
+		angle;
+
+	struct _KernelInfo
+		*next;
+
+	size_t
+		signature;
+} KernelInfo;
 
 #ifdef __cplusplus
 # define EXTERN_C extern "C"
@@ -73,7 +137,7 @@ bool MagickReadImage(MagickWand *wand, const char *filename);
 EXTERN_C
 int MagickGetNumberImages(MagickWand *wand);
 EXTERN_C
-bool MagickSetImageIndex2(MagickWand *wand, int index, int super);
+bool MagickSetImageIndex(MagickWand *wand, int index);
 EXTERN_C
 unsigned long MagickGetImageWidth(MagickWand *wand);
 EXTERN_C
@@ -93,3 +157,13 @@ EXTERN_C
 char *MagickGetException(const MagickWand *wand, ExceptionType *severity);
 EXTERN_C
 void *MagickRelinquishMemory(void *resource);
+EXTERN_C
+ImageType MagickGetImageType(MagickWand *wand);
+EXTERN_C
+KernelInfo *AcquireKernelBuiltIn(const KernelInfoType type, const GeometryInfo *args);
+EXTERN_C
+MagickBooleanType MagickMorphologyImage(MagickWand *wand, const MorphologyMethod method, const ssize_t iterations, const KernelInfo *kernel);
+EXTERN_C
+MagickBooleanType MagickGaussianBlurImage(MagickWand *wand, const double radius, const double sigma);
+EXTERN_C
+MagickBooleanType MagickThresholdImage(MagickWand *wand, const double threshold);

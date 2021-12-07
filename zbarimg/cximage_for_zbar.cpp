@@ -11,7 +11,7 @@ MagickWand *NewMagickWand()
 bool MagickReadImage(MagickWand *wand, const char *filename)
 {
 	wand->filePath.assign(filename);
-	return MagickSetImageIndex2(wand, 0, 0);
+	return MagickSetImageIndex(wand, 0);
 }
 
 int MagickGetNumberImages(MagickWand *wand)
@@ -24,52 +24,12 @@ int MagickGetNumberImages(MagickWand *wand)
 	return n;
 }
 
-bool MagickSetImageIndex2(MagickWand *wand, int index, int super)
+bool MagickSetImageIndex(MagickWand *wand, int index)
 {
 	wand->image.SetFrame(index);
 	if (wand->image.Load(wand->filePath.c_str()))
 	{
 		wand->image.AlphaDelete();
-
-		if (super & 4)
-		{
-			switch (wand->image.GetBpp()) {
-			case 1:
-				wand->image.Erode();
-				break;
-			default:
-				wand->image.GaussianBlur();
-				break;
-			}
-		}
-		else
-		{
-			if (super & 1)
-			{
-				wand->image.GaussianBlur();
-			}
-			if (super & 2)
-			{
-				switch (wand->image.GetBpp()) {
-				case 1:
-					break;
-				default:
-					wand->image.Threshold(160);
-					break;
-				}
-
-				wand->image.Erode();
-			}
-		}
-
-		if (wand->image.GrayScale())
-		{
-			return true;
-		}
-		else
-		{
-			wand->exceptionType = FilterError;
-		}
 	}
 	else
 	{
@@ -95,6 +55,12 @@ unsigned int MagickGetImagePixels(MagickWand *wand, const long x_offset, const l
 	const char *map, const StorageType storage,
 	unsigned char *pixels)
 {
+	if (!wand->image.GrayScale())
+	{
+		wand->exceptionType = FilterError;
+		return 0;
+	}
+
 	unsigned long destOff = 0;
 	for (unsigned long y = 0; y < rows; y++)
 	{
@@ -129,4 +95,57 @@ char *MagickGetException(const MagickWand *wand, ExceptionType *severity)
 void *MagickRelinquishMemory(void *resource)
 {
 	return nullptr;
+}
+
+ImageType MagickGetImageType(MagickWand *wand)
+{
+	switch (wand->image.GetBpp()) {
+	case 1:
+		return BilevelType;
+	case 4:
+	case 8:
+		return PaletteType;
+	}
+	return TrueColorType;
+}
+
+KernelInfo *AcquireKernelBuiltIn(const KernelInfoType type, const GeometryInfo *args)
+{
+	return NULL;
+}
+
+MagickBooleanType MagickMorphologyImage(MagickWand *wand, const MorphologyMethod method, const ssize_t iterations, const KernelInfo *kernel)
+{
+	for (ssize_t x = 0; x < iterations; x++) {
+		switch (method) {
+		case ErodeMorphology:
+			if (!wand->image.Erode()) {
+				return false;
+			}
+		}
+	}
+
+	return true;
+}
+
+MagickBooleanType MagickGaussianBlurImage(MagickWand *wand, const double radius, const double sigma)
+{
+	return wand->image.GaussianBlur(radius);
+}
+
+MagickBooleanType MagickThresholdImage(MagickWand *wand, const double threshold)
+{
+	uint8_t value;
+
+	if (threshold < 0) {
+		value = 0;
+	}
+	else if (threshold >= 255) {
+		value = 255;
+	}
+	else {
+		value = uint8_t(threshold);
+	}
+
+	return wand->image.Threshold(value);
 }

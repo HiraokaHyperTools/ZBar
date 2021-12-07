@@ -52,7 +52,7 @@
  */
 # define InitializeMagick(f) MagickWandGenesis()
 # define DestroyMagick MagickWandTerminus
-# define MagickSetImageIndex2(a,b,c) MagickSetIteratorIndex(a,b)
+# define MagickSetImageIndex MagickSetIteratorIndex
 
 /* in 6.4.5.4 MagickGetImagePixels changed to MagickExportImagePixels.
  * (still not sure this check is quite right...
@@ -156,8 +156,38 @@ static int scan_image (const char *filename)
         if(exit_code == 3)
             return(-1);
 
-        if(!MagickSetImageIndex2(images, seq, super) && dump_error(images))
+        if(!MagickSetImageIndex(images, seq) && dump_error(images))
             return(-1);
+
+        if (super & 4) {
+            ImageType imagetype = MagickGetImageType(images);
+            if (imagetype == BilevelType) {
+                super |= 2;
+            }
+            else {
+                super |= 1;
+            }
+        }
+
+        if (super & 1) {
+            if (!MagickGaussianBlurImage(images, 2, 1) && dump_error(images))
+                return(-1);
+        }
+        else if (super & 2) {
+            ImageType imagetype = MagickGetImageType(images);
+            if (imagetype != BilevelType) {
+                if (!MagickThresholdImage(images, 160) && dump_error(images))
+                    return(-1);
+            }
+            {
+                GeometryInfo geometryinfo = { 0 };
+                geometryinfo.sigma = 1;
+                KernelInfo *kernelinfo = AcquireKernelBuiltIn(SquareKernel, &geometryinfo);
+                if (!MagickMorphologyImage(images, ErodeMorphology, 1, kernelinfo) && dump_error(images))
+                    return(-1);
+                MagickRelinquishMemory(kernelinfo);
+            }
+        }
 
         zbar_image_t *zimage = zbar_image_create();
         assert(zimage);
