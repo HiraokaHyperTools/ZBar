@@ -2,16 +2,7 @@
 #pragma once
 
 #define MagickBooleanType int
-#define ssize_t size_t
 #define MagickRealType void
-
-typedef enum {
-	SquareKernel
-} KernelInfoType;
-
-typedef enum {
-	ErodeMorphology
-} MorphologyMethod;
 
 typedef enum {
 	UndefinedException, WarningException = 300, ResourceLimitWarning = 300, TypeWarning = 305,
@@ -33,68 +24,6 @@ typedef enum {
 	RandomFatalError = 775, XServerFatalError = 780, MonitorFatalError = 785, RegistryFatalError = 790,
 	ConfigureFatalError = 795, PolicyFatalError = 799
 } ExceptionType;
-
-typedef enum
-{
-	CharPixel,
-	ShortPixel,
-	IntegerPixel,
-	LongPixel,
-	FloatPixel,
-	DoublePixel
-} StorageType;
-
-typedef enum
-{
-	UndefinedType,
-	BilevelType,
-	GrayscaleType,
-	GrayscaleMatteType,
-	PaletteType,
-	PaletteMatteType,
-	TrueColorType,
-	TrueColorMatteType,
-	ColorSeparationType
-} ImageType;
-
-typedef struct
-{
-	double
-		rho,
-		sigma,
-		xi,
-		psi,
-		chi;
-} GeometryInfo;
-
-typedef struct {
-	KernelInfoType
-		type;
-
-	size_t
-		width,
-		height;
-
-	ssize_t
-		x,
-		y;
-
-	MagickRealType
-		*values;
-
-	double
-		minimum,
-		maximum,
-		negative_range,
-		positive_range,
-		angle;
-
-	struct _KernelInfo
-		*next;
-
-	size_t
-		signature;
-} KernelInfo;
 
 #ifdef __cplusplus
 # define EXTERN_C extern "C"
@@ -131,39 +60,34 @@ typedef struct
 #endif
 
 EXTERN_C
-MagickWand *NewMagickWand();
+MagickWand *ImageUtilNew();
 EXTERN_C
-bool MagickReadImage(MagickWand *wand, const char *filename);
+bool ImageUtilReadImageFile(MagickWand *wand, const char *filename);
 EXTERN_C
-int MagickGetNumberImages(MagickWand *wand);
+int ImageUtilGetNumberImages(MagickWand *wand);
 EXTERN_C
-bool MagickSetImageIndex(MagickWand *wand, int index);
+bool ImageUtilSetImageIndex(MagickWand *wand, int index);
 EXTERN_C
-unsigned long MagickGetImageWidth(MagickWand *wand);
+unsigned long ImageUtilGetImageWidth(MagickWand *wand);
 EXTERN_C
-unsigned long MagickGetImageHeight(MagickWand *wand);
+unsigned long ImageUtilGetImageHeight(MagickWand *wand);
 EXTERN_C
-unsigned int MagickGetImagePixels(MagickWand *wand, const long x_offset, const long y_offset,
-	const unsigned long columns, const unsigned long rows,
-	const char *map, const StorageType storage,
-	unsigned char *pixels);
+unsigned int ImageUtilGetIntensityImagePixels(MagickWand *wand, unsigned char *pixels);
 EXTERN_C
-void DestroyMagickWand(MagickWand *wand);
+void ImageUtilDestroy(MagickWand *wand);
 EXTERN_C
-void InitializeMagick(const char *argv0);
+void ImageUtilInitialize(const char *argv0);
 EXTERN_C
-void DestroyMagick();
+void ImageUtilUninit();
 EXTERN_C
-char *MagickGetException(const MagickWand *wand, ExceptionType *severity);
+char *ImageUtilGetException(const MagickWand *wand, ExceptionType *severity);
 EXTERN_C
-void *MagickRelinquishMemory(void *resource);
+void *ImageUtilRelinquishMemory(void *resource);
 EXTERN_C
-ImageType MagickGetImageType(MagickWand *wand);
+MagickBooleanType ImageUtilIsImageTypeBilevel(MagickWand *wand);
 EXTERN_C
-KernelInfo *AcquireKernelBuiltIn(const KernelInfoType type, const GeometryInfo *args);
+MagickBooleanType ImageUtilErodeMorphology(MagickWand *wand, int ksize);
 EXTERN_C
-MagickBooleanType MagickMorphologyImage(MagickWand *wand, const MorphologyMethod method, const ssize_t iterations, const KernelInfo *kernel);
+MagickBooleanType ImageUtilGaussianBlurImage(MagickWand *wand, double radius);
 EXTERN_C
-MagickBooleanType MagickGaussianBlurImage(MagickWand *wand, const double radius, const double sigma);
-EXTERN_C
-MagickBooleanType MagickThresholdImage(MagickWand *wand, const double threshold);
+MagickBooleanType ImageUtilThresholdImage(MagickWand *wand, double threshold);
