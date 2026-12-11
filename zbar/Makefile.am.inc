@@ -53,7 +53,7 @@ zbar_libzbar_la_SOURCES += zbar/qrcode.h \
 endif
 
 if WIN32
-zbar_libzbar_la_SOURCES += zbar/processor/win.c zbar/libzbar.rc
+zbar_libzbar_la_SOURCES += zbar/processor/processor_win.c zbar/libzbar.rc
 zbar_libzbar_la_CPPFLAGS += -mthreads
 zbar_libzbar_la_LDFLAGS += -mthreads
 # FIXME broken

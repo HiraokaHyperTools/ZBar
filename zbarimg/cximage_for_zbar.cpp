@@ -3,18 +3,18 @@
 #include "ximage.h"
 #include "cximage_for_zbar.h"
 
-MagickWand *NewMagickWand()
+MagickWand *ImageUtilNew()
 {
 	return new MagickWand();
 }
 
-bool MagickReadImage(MagickWand *wand, const char *filename)
+bool ImageUtilReadImageFile(MagickWand *wand, const char *filename)
 {
 	wand->filePath.assign(filename);
-	return MagickSetImageIndex(wand, 0, 0);
+	return ImageUtilSetImageIndex(wand, 0);
 }
 
-int MagickGetNumberImages(MagickWand *wand)
+int ImageUtilGetNumberImages(MagickWand *wand)
 {
 	int n = wand->image.GetNumFrames();
 	if (n == 0)
@@ -24,52 +24,12 @@ int MagickGetNumberImages(MagickWand *wand)
 	return n;
 }
 
-bool MagickSetImageIndex(MagickWand *wand, int index, int super)
+bool ImageUtilSetImageIndex(MagickWand *wand, int index)
 {
 	wand->image.SetFrame(index);
 	if (wand->image.Load(wand->filePath.c_str()))
 	{
 		wand->image.AlphaDelete();
-
-		if (super & 4)
-		{
-			switch (wand->image.GetBpp()) {
-			case 1:
-				wand->image.Erode();
-				break;
-			default:
-				wand->image.GaussianBlur();
-				break;
-			}
-		}
-		else
-		{
-			if (super & 1)
-			{
-				wand->image.GaussianBlur();
-			}
-			if (super & 2)
-			{
-				switch (wand->image.GetBpp()) {
-				case 1:
-					break;
-				default:
-					wand->image.Threshold(160);
-					break;
-				}
-
-				wand->image.Erode();
-			}
-		}
-
-		if (wand->image.GrayScale())
-		{
-			return true;
-		}
-		else
-		{
-			wand->exceptionType = FilterError;
-		}
 	}
 	else
 	{
@@ -80,21 +40,29 @@ bool MagickSetImageIndex(MagickWand *wand, int index, int super)
 	return false;
 }
 
-unsigned long MagickGetImageWidth(MagickWand *wand)
+unsigned long ImageUtilGetImageWidth(MagickWand *wand)
 {
 	return wand->image.GetWidth();
 }
 
-unsigned long MagickGetImageHeight(MagickWand *wand)
+unsigned long ImageUtilGetImageHeight(MagickWand *wand)
 {
 	return wand->image.GetHeight();
 }
 
-unsigned int MagickGetImagePixels(MagickWand *wand, const long x_offset, const long y_offset,
-	const unsigned long columns, const unsigned long rows,
-	const char *map, const StorageType storage,
-	unsigned char *pixels)
+unsigned int ImageUtilGetIntensityImagePixels(MagickWand *wand, unsigned char *pixels)
 {
+	if (!wand->image.GrayScale())
+	{
+		wand->exceptionType = FilterError;
+		return 0;
+	}
+
+	const unsigned long x_offset = 0;
+	const unsigned long y_offset = 0;
+	const unsigned long columns = wand->image.GetWidth();
+	const unsigned long rows = wand->image.GetHeight();
+
 	unsigned long destOff = 0;
 	for (unsigned long y = 0; y < rows; y++)
 	{
@@ -105,28 +73,65 @@ unsigned int MagickGetImagePixels(MagickWand *wand, const long x_offset, const l
 	return rows;
 }
 
-void DestroyMagickWand(MagickWand *wand)
+void ImageUtilDestroy(MagickWand *wand)
 {
 	delete wand;
 }
 
-void InitializeMagick(const char *argv0)
+void ImageUtilInitialize(const char *argv0)
 {
 
 }
 
-void DestroyMagick()
+void ImageUtilUninit()
 {
 
 }
 
-char *MagickGetException(const MagickWand *wand, ExceptionType *severity)
+char *ImageUtilGetException(const MagickWand *wand, ExceptionType *severity)
 {
 	*severity = wand->exceptionType;
 	return const_cast<char *>(wand->exceptionMessage.c_str());
 }
 
-void *MagickRelinquishMemory(void *resource)
+void *ImageUtilRelinquishMemory(void *resource)
 {
 	return nullptr;
+}
+
+MagickBooleanType ImageUtilIsImageTypeBilevel(MagickWand *wand)
+{
+	switch (wand->image.GetBpp()) {
+	case 1:
+		return true;
+	default:
+		return false;
+	}
+}
+
+MagickBooleanType ImageUtilErodeMorphology(MagickWand *wand, int ksize)
+{
+	return wand->image.Erode(ksize);
+}
+
+MagickBooleanType ImageUtilGaussianBlurImage(MagickWand *wand, double radius)
+{
+	return wand->image.GaussianBlur(radius);
+}
+
+MagickBooleanType ImageUtilThresholdImage(MagickWand *wand, double threshold)
+{
+	uint8_t value;
+
+	if (threshold < 0) {
+		value = 0;
+	}
+	else if (threshold >= 255) {
+		value = 255;
+	}
+	else {
+		value = uint8_t(threshold);
+	}
+
+	return wand->image.Threshold(value);
 }

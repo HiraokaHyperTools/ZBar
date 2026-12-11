@@ -41,6 +41,10 @@
 # include <windows.h>
 #endif
 
+#ifndef _WIN32
+# define _strdup strdup
+#endif
+
 #if __STDC_VERSION__ < 199901L
 # if __GNUC__ >= 2
 #  define __func__ __FUNCTION__

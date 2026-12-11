@@ -2,6 +2,8 @@
 
 #define HAVE_LANGINFO_CODESET 0
 
+#define HAVE_CXIMAGE 1
+
 /* whether to build support for Code 128 symbology */
 #define ENABLE_CODE128 1
 
@@ -187,7 +189,7 @@
 #define ZBAR_VERSION_MAJOR 0
 
 /* Program minor version (after '.') as a number */
-#define ZBAR_VERSION_MINOR 109
+#define ZBAR_VERSION_MINOR 110
 
 /* Define for Solaris 2.5.1 so the uint32_t typedef from <sys/synch.h>,
    <pthread.h>, or <semaphore.h> is not used. If the typedef were allowed, the

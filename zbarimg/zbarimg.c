@@ -64,8 +64,97 @@
 # endif
 #endif
 
-#if !defined(HAVE_GRAPHICSMAGICK) && !defined(HAVE_IMAGEMAGICK)
+#ifdef HAVE_CXIMAGE
 # include "cximage_for_zbar.h"
+#endif
+
+#if defined(HAVE_IMAGEMAGICK) || defined(HAVE_GRAPHICSMAGICK)
+MagickWand *ImageUtilNew()
+{
+    return NewMagickWand();
+}
+
+MagickBooleanType ImageUtilReadImageFile(MagickWand *wand, const char *filename)
+{
+    return MagickReadImage(wand, filename);
+}
+
+int ImageUtilGetNumberImages(MagickWand *wand)
+{
+    return MagickGetNumberImages(wand);
+}
+
+MagickBooleanType ImageUtilSetImageIndex(MagickWand *wand, int index)
+{
+    return MagickSetImageIndex(wand, index);
+}
+
+MagickBooleanType ImageUtilIsImageTypeBilevel(MagickWand *wand)
+{
+    return MagickGetImageType(wand) == BilevelType;
+}
+
+MagickBooleanType ImageUtilGaussianBlurImage(MagickWand *wand, double radius)
+{
+    return MagickGaussianBlurImage(wand, radius, 1);
+}
+
+MagickBooleanType ImageUtilThresholdImage(MagickWand *wand, double threshold)
+{
+    return MagickThresholdImage(wand, threshold);
+}
+
+MagickBooleanType ImageUtilErodeMorphology(MagickWand *wand, int ksize)
+{
+    GeometryInfo geometryinfo = { 0 };
+    geometryinfo.sigma = ksize / 2;
+    KernelInfo *kernelinfo = AcquireKernelBuiltIn(SquareKernel, &geometryinfo);
+    return MagickMorphologyImage(wand, ErodeMorphology, 1, kernelinfo);
+}
+
+unsigned long ImageUtilGetImageWidth(MagickWand *wand)
+{
+    return MagickGetImageWidth(wand);
+}
+
+unsigned long ImageUtilGetImageHeight(MagickWand *wand)
+{
+    return MagickGetImageHeight(wand);
+}
+
+unsigned int ImageUtilGetIntensityImagePixels(MagickWand *wand, unsigned char *pixels)
+{
+    unsigned long width = MagickGetImageWidth(wand);
+    unsigned long height = MagickGetImageHeight(wand);
+
+    return MagickGetImagePixels(wand, 0, 0, width, height, "I", CharPixel, pixels);
+}
+
+void ImageUtilDestroy(MagickWand *wand)
+{
+    DestroyMagickWand(wand);
+}
+
+char *ImageUtilGetException(const MagickWand *wand, ExceptionType *severity)
+{
+    return MagickGetException(wand, severity);
+}
+
+void *ImageUtilRelinquishMemory(void *resource)
+{
+    return MagickRelinquishMemory(resource);
+}
+
+void ImageUtilInitialize(const char *argv0)
+{
+    InitializeMagick(argv0);
+}
+
+void ImageUtilUninit()
+{
+    DestroyMagick();
+}
+
 #endif
 
 static const char *note_usage =
@@ -125,7 +214,7 @@ static inline int dump_error(MagickWand *wand)
 {
     char *desc;
     ExceptionType severity;
-    desc = MagickGetException(wand, &severity);
+    desc = ImageUtilGetException(wand, &severity);
 
     if(severity >= FatalErrorException)
         exit_code = 2;
@@ -137,7 +226,7 @@ static inline int dump_error(MagickWand *wand)
     static const char *sevdesc[] = { "WARNING", "ERROR", "FATAL" };
     fprintf(stderr, "%s: %s\n", sevdesc[exit_code], desc);
 
-    MagickRelinquishMemory(desc);
+    ImageUtilRelinquishMemory(desc);
     return(exit_code);
 }
 
@@ -147,24 +236,46 @@ static int scan_image (const char *filename)
         return(-1);
 
     int found = 0;
-	MagickWand *images = NewMagickWand();
-    if(!MagickReadImage(images, filename) && dump_error(images))
+	MagickWand *images = ImageUtilNew();
+    if(!ImageUtilReadImageFile(images, filename) && dump_error(images))
         return(-1);
 
-    unsigned seq, n = MagickGetNumberImages(images);
+    unsigned seq, n = ImageUtilGetNumberImages(images);
     for(seq = 0; seq < n; seq++) {
         if(exit_code == 3)
             return(-1);
 
-        if(!MagickSetImageIndex(images, seq, super) && dump_error(images))
+        if(!ImageUtilSetImageIndex(images, seq) && dump_error(images))
             return(-1);
+
+        if (super & 4) {
+            if (ImageUtilIsImageTypeBilevel(images)) {
+                super |= 2;
+            }
+            else {
+                super |= 1;
+            }
+        }
+
+        if (super & 1) {
+            if (!ImageUtilGaussianBlurImage(images, 2) && dump_error(images))
+                return(-1);
+        }
+        else if (super & 2) {
+            if (!ImageUtilIsImageTypeBilevel(images)) {
+                if (!ImageUtilThresholdImage(images, 160) && dump_error(images))
+                    return(-1);
+            }
+            if (!ImageUtilErodeMorphology(images, 2) && dump_error(images))
+                return(-1);
+        }
 
         zbar_image_t *zimage = zbar_image_create();
         assert(zimage);
         zbar_image_set_format(zimage, zbar_fourcc('Y','8','0','0'));
 
-        int width = MagickGetImageWidth(images);
-        int height = MagickGetImageHeight(images);
+        int width = ImageUtilGetImageWidth(images);
+        int height = ImageUtilGetImageHeight(images);
         zbar_image_set_size(zimage, width, height);
 
         // extract grayscale image pixels
@@ -174,8 +285,7 @@ static int scan_image (const char *filename)
         unsigned char *blob = malloc(bloblen);
         zbar_image_set_data(zimage, blob, bloblen, zbar_image_free_data);
 
-        if(!MagickGetImagePixels(images, 0, 0, width, height,
-                                 "I", CharPixel, blob))
+        if(!ImageUtilGetIntensityImagePixels(images, blob))
             return(-1);
 
         if(xmllvl == 1) {
@@ -240,7 +350,7 @@ static int scan_image (const char *filename)
     if(!found)
         notfound++;
 
-    DestroyMagickWand(images);
+    ImageUtilDestroy(images);
     return(0);
 }
 
@@ -344,7 +454,7 @@ int main (int argc, const char *argv[])
         return(usage(1, "ERROR: specify image file(s) to scan", NULL));
     num_images = 0;
 
-    InitializeMagick("zbarimg");
+    ImageUtilInitialize("zbarimg");
 
     processor = zbar_processor_create(0);
     assert(processor);
@@ -457,6 +567,6 @@ int main (int argc, const char *argv[])
         exit_code = 4;
 
     zbar_processor_destroy(processor);
-    DestroyMagick();
+    ImageUtilUninit();
     return(exit_code);
 }

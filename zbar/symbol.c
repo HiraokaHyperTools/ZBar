@@ -221,7 +221,7 @@ unsigned base64_encode (char *dst,
         "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     char *start = dst;
     int nline = 19;
-    const unsigned char *src = srcptr;
+    const unsigned char *src = (const unsigned char *)srcptr;
     for(; srclen; srclen -= 3) {
         unsigned int buf = *(src++) << 16;
         if(srclen > 1) buf |= *(src++) << 8;
