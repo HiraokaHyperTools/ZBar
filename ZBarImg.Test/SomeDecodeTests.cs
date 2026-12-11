@@ -19,9 +19,9 @@ namespace ZBarImg.Test
         public void DecodeSomeCode39ExtendedN(string pngFile)
         {
             var bytes = zbarimg(pngFile);
-            Assert.AreEqual(
-                Path.GetFileNameWithoutExtension(pngFile),
-                BinUtils.FullyUrlEncode(bytes)
+            Assert.That(
+                BinUtils.FullyUrlEncode(bytes),
+                Is.EqualTo(Path.GetFileNameWithoutExtension(pngFile))
             );
         }
 
@@ -29,9 +29,9 @@ namespace ZBarImg.Test
         public void DecodeSomeCode39ExtendedY(string pngFile)
         {
             var bytes = zbarimg(pngFile, "-Scode39.ascii=1");
-            Assert.AreEqual(
-                Path.GetFileNameWithoutExtension(pngFile),
-                BinUtils.FullyUrlEncode(bytes)
+            Assert.That(
+                BinUtils.FullyUrlEncode(bytes),
+                Is.EqualTo(Path.GetFileNameWithoutExtension(pngFile))
             );
         }
 
