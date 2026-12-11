@@ -175,6 +175,7 @@ static const char *note_usage =
     "    --gaussianblur  apply GaussianBlur\n"
     "    --erode         apply Erode\n"
     "    --autonorm      apply GaussianBlur for colour, or Erode for mono image\n"
+    "    --maxpages=N    set maximum page numbers to scan\n"
     "    -S<CONFIG>[=<VALUE>], --set <CONFIG>[=<VALUE>]\n"
     "                    set decoder/scanner <CONFIG> to <VALUE> (or 1)\n"
     // FIXME overlay level
@@ -204,6 +205,7 @@ static int notfound = 0, exit_code = 0;
 static int num_images = 0, num_symbols = 0;
 static int xmllvl = 0;
 static int super = 0;
+static int max_pages = 0;
 
 char *xmlbuf = NULL;
 unsigned xmlbuflen = 0;
@@ -241,6 +243,9 @@ static int scan_image (const char *filename)
         return(-1);
 
     unsigned seq, n = ImageUtilGetNumberImages(images);
+    if (1 <= max_pages && max_pages < n) {
+        n = max_pages;
+    }
     for(seq = 0; seq < n; seq++) {
         if(exit_code == 3)
             return(-1);
@@ -435,6 +440,8 @@ int main (int argc, const char *argv[])
             super|=2;
         else if(!strcmp(arg, "--autonorm"))
             super|=4;
+        else if (!strncmp(arg, "--maxpages=", 11))
+            max_pages = strtol(argv[i] + 11, NULL, 0);
         else if(!strcmp(arg, "--nodisplay") ||
                 !strcmp(arg, "--set") ||
                 !strcmp(arg, "--xml") ||
