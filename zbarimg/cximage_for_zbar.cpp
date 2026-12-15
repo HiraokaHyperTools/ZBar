@@ -135,3 +135,8 @@ MagickBooleanType ImageUtilThresholdImage(MagickWand *wand, double threshold)
 
 	return wand->image.Threshold(value);
 }
+
+bool ImageUtilSavePngTo(MagickWand* wand, const char* filename)
+{
+	return wand->image.Save(filename, CXIMAGE_FORMAT_PNG);
+}

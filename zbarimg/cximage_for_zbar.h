@@ -91,3 +91,5 @@ EXTERN_C
 MagickBooleanType ImageUtilGaussianBlurImage(MagickWand *wand, double radius);
 EXTERN_C
 MagickBooleanType ImageUtilThresholdImage(MagickWand *wand, double threshold);
+EXTERN_C
+bool ImageUtilSavePngTo(MagickWand* wand, const char* filename);

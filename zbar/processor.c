@@ -55,11 +55,6 @@ int _zbar_process_image (zbar_processor_t *proc,
 {
     uint32_t force_fmt = proc->force_output;
     if(img) {
-        if(proc->dumping) {
-            zbar_image_write(proc->window->image, "zbar");
-            proc->dumping = 0;
-        }
-
         uint32_t format = zbar_image_get_format(img);
         zprintf(16, "processing: %.4s(%08" PRIx32 ") %dx%d @%p\n",
                 (char*)&format, format,
@@ -156,8 +151,11 @@ int _zbar_processor_handle_input (zbar_processor_t *proc,
         break;
 
     case 'd':
-        proc->dumping = 1;
-        return(0);
+        if (proc->window && proc->window->image) {
+            zbar_image_write(proc->window->image, "zbar");
+            return(0);
+        }
+        break;
 
     case '+':
     case '=':

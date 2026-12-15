@@ -176,6 +176,7 @@ static const char *note_usage =
     "    --erode         apply Erode\n"
     "    --autonorm      apply GaussianBlur for colour, or Erode for mono image\n"
     "    --maxpages=N    set maximum page numbers to scan\n"
+    "    --savepngs      save png images after processing for debug purpose\n"
     "    -S<CONFIG>[=<VALUE>], --set <CONFIG>[=<VALUE>]\n"
     "                    set decoder/scanner <CONFIG> to <VALUE> (or 1)\n"
     // FIXME overlay level
@@ -206,6 +207,7 @@ static int num_images = 0, num_symbols = 0;
 static int xmllvl = 0;
 static int super = 0;
 static int max_pages = 0;
+static int save_pngs = 0;
 
 char *xmlbuf = NULL;
 unsigned xmlbuflen = 0;
@@ -292,6 +294,12 @@ static int scan_image (const char *filename)
 
         if(!ImageUtilGetIntensityImagePixels(images, blob))
             return(-1);
+
+        if (save_pngs) {
+            char saveto[16] = { 0 };
+            snprintf(saveto, sizeof(saveto), "zbar-%d.png", 1 + seq);
+            ImageUtilSavePngTo(images, saveto);
+        }
 
         if(xmllvl == 1) {
             xmllvl++;
@@ -396,18 +404,18 @@ int main (int argc, const char *argv[])
     int i, j;
     for(i = 1; i < argc; i++) {
         const char *arg = argv[i];
-        if(arg[0] != '-' || !arg[1])
+        if (arg[0] != '-' || !arg[1])
             // first pass, skip images
             num_images++;
-        else if(arg[1] != '-')
-            for(j = 1; arg[j]; j++) {
-                if(arg[j] == 'S') {
-                    if(!arg[++j] && ++i >= argc)
+        else if (arg[1] != '-')
+            for (j = 1; arg[j]; j++) {
+                if (arg[j] == 'S') {
+                    if (!arg[++j] && ++i >= argc)
                         /* FIXME parse check */
                         return(parse_config("", "-S"));
                     break;
                 }
-                switch(arg[j]) {
+                switch (arg[j]) {
                 case 'h': return(usage(0, NULL, NULL));
                 case 'q': quiet = 1; break;
                 case 'v': zbar_increase_verbosity(); break;
@@ -415,40 +423,42 @@ int main (int argc, const char *argv[])
                 case 'D': break;
                 default:
                     return(usage(1, "ERROR: unknown bundled option: -",
-                                 arg + j));
+                        arg + j));
                 }
             }
-        else if(!strcmp(arg, "--help"))
+        else if (!strcmp(arg, "--help"))
             return(usage(0, NULL, NULL));
-        else if(!strcmp(arg, "--version")) {
+        else if (!strcmp(arg, "--version")) {
             printf("%s\n", PACKAGE_VERSION);
             return(0);
         }
-        else if(!strcmp(arg, "--quiet")) {
+        else if (!strcmp(arg, "--quiet")) {
             quiet = 1;
             argv[i] = NULL;
         }
-        else if(!strcmp(arg, "--verbose"))
+        else if (!strcmp(arg, "--verbose"))
             zbar_increase_verbosity();
-        else if(!strncmp(arg, "--verbose=", 10))
+        else if (!strncmp(arg, "--verbose=", 10))
             zbar_set_verbosity(strtol(argv[i] + 10, NULL, 0));
-        else if(!strcmp(arg, "--display"))
+        else if (!strcmp(arg, "--display"))
             display++;
-        else if(!strcmp(arg, "--gaussianblur"))
-            super|=1;
-        else if(!strcmp(arg, "--erode"))
-            super|=2;
-        else if(!strcmp(arg, "--autonorm"))
-            super|=4;
+        else if (!strcmp(arg, "--gaussianblur"))
+            super |= 1;
+        else if (!strcmp(arg, "--erode"))
+            super |= 2;
+        else if (!strcmp(arg, "--autonorm"))
+            super |= 4;
         else if (!strncmp(arg, "--maxpages=", 11))
             max_pages = strtol(argv[i] + 11, NULL, 0);
-        else if(!strcmp(arg, "--nodisplay") ||
-                !strcmp(arg, "--set") ||
-                !strcmp(arg, "--xml") ||
-                !strcmp(arg, "--noxml") ||
-                !strcmp(arg, "--raw") ||
-                !strncmp(arg, "--set=", 6))
+        else if (!strcmp(arg, "--nodisplay") ||
+            !strcmp(arg, "--set") ||
+            !strcmp(arg, "--xml") ||
+            !strcmp(arg, "--noxml") ||
+            !strcmp(arg, "--raw") ||
+            !strncmp(arg, "--set=", 6))
             continue;
+        else if (!strcmp(arg, "--savepngs"))
+            save_pngs = 1;
         else if(!strcmp(arg, "--")) {
             num_images += argc - i - 1;
             break;
