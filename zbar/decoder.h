@@ -96,6 +96,7 @@ struct zbar_decoder_s {
     unsigned modifiers;                 /* symbology modifier */
     int direction;                      /* direction of last decoded data */
     unsigned s6;                        /* 6-element character width */
+    unsigned bars_len;                  /* entire len of bars */
 
     /* everything above here is automatically reset */
     unsigned buf_alloc;                 /* dynamic buffer allocation */

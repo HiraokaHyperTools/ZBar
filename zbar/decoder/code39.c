@@ -476,6 +476,12 @@ zbar_symbol_type_t _zbar_decode_code39 (zbar_decoder_t *dcode)
 
     if(dcode39->element == 10) {
         unsigned space = get_width(dcode, 0);
+        for (unsigned w = 1; w < 10; w++) {
+            dcode39->bars_len += get_width(dcode, w);
+        }
+        if (space <= dcode39->width / 2) {
+            dcode39->bars_len += space;
+        }
         if(dcode39->character &&
            dcode->buf[dcode39->character - 1] == 0x2b) {  /* STOP */
             /* trim STOP character */
@@ -495,6 +501,8 @@ zbar_symbol_type_t _zbar_decode_code39 (zbar_decoder_t *dcode)
                 sym = ZBAR_CODE39;
             }
             dcode39->character = -1;
+            dcode->bars_len = dcode39->bars_len;
+            dcode39->bars_len = 0;
             if(!sym)
                 release_lock(dcode, ZBAR_CODE39);
             return(sym);
@@ -505,6 +513,7 @@ zbar_symbol_type_t _zbar_decode_code39 (zbar_decoder_t *dcode)
             if(dcode39->character)
                 release_lock(dcode, ZBAR_CODE39);
             dcode39->character = -1;
+            dcode39->bars_len = 0;
         }
         dcode39->element = 0;
         dbprintf(2, "\n");
@@ -517,6 +526,7 @@ zbar_symbol_type_t _zbar_decode_code39 (zbar_decoder_t *dcode)
         if(dcode39->character)
             release_lock(dcode, ZBAR_CODE39);
         dcode39->character = -1;
+        dcode39->bars_len = 0;
         return(ZBAR_NONE);
     }
 
@@ -528,6 +538,7 @@ zbar_symbol_type_t _zbar_decode_code39 (zbar_decoder_t *dcode)
     /* lock shared resources */
     if(!dcode39->character && acquire_lock(dcode, ZBAR_CODE39)) {
         dcode39->character = -1;
+        dcode39->bars_len = 0;
         return(ZBAR_PARTIAL);
     }
 
@@ -535,6 +546,7 @@ zbar_symbol_type_t _zbar_decode_code39 (zbar_decoder_t *dcode)
         dbprintf(1, (c < 0) ? " [aborted]\n" : " [overflow]\n");
         release_lock(dcode, ZBAR_CODE39);
         dcode39->character = -1;
+        dcode39->bars_len = 0;
         return(ZBAR_NONE);
     }
     else {

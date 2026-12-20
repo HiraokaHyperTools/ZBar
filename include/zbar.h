@@ -1362,6 +1362,9 @@ extern const char *zbar_decoder_get_data(const zbar_decoder_t *decoder);
 extern unsigned int
 zbar_decoder_get_data_length(const zbar_decoder_t *decoder);
 
+extern unsigned int
+zbar_decoder_get_bars_length(const zbar_decoder_t* decoder);
+
 /** retrieve last decoded symbol type.
  * @returns the type or ::ZBAR_NONE if no new data available
  */

@@ -30,6 +30,7 @@ typedef struct code39_decoder_s {
     int character : 12;         /* character position in symbol */
     unsigned s9;                /* current character width */
     unsigned width;             /* last character width */
+    unsigned bars_len;          /* bar code entire length */
 
     unsigned config;
     int configs[NUM_CFGS];      /* int valued configurations */

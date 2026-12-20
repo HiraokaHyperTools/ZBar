@@ -37,6 +37,10 @@
 #include "debug.h"
 #include "decoder.h"
 
+#ifndef ZBAR_FIXED
+# define ZBAR_FIXED 5
+#endif
+
 zbar_decoder_t *zbar_decoder_create ()
 {
     zbar_decoder_t *dcode = calloc(1, sizeof(zbar_decoder_t));
@@ -194,6 +198,11 @@ unsigned int zbar_decoder_get_data_length (const zbar_decoder_t *dcode)
 int zbar_decoder_get_direction (const zbar_decoder_t *dcode)
 {
     return(dcode->direction);
+}
+
+unsigned int zbar_decoder_get_bars_length(const zbar_decoder_t* dcode)
+{
+    return(dcode->bars_len >> ZBAR_FIXED);
 }
 
 zbar_decoder_handler_t *

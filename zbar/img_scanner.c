@@ -397,6 +397,7 @@ static void symbol_handler (zbar_decoder_t *dcode)
     int x = 0, y = 0, dir;
     const char *data;
     unsigned datalen;
+    unsigned bars_len;
     zbar_symbol_t *sym;
 
 #ifdef ENABLE_QRCODE
@@ -430,6 +431,7 @@ static void symbol_handler (zbar_decoder_t *dcode)
 
     data = zbar_decoder_get_data(dcode);
     datalen = zbar_decoder_get_data_length(dcode);
+    bars_len = zbar_decoder_get_bars_length(dcode);
 
     /* FIXME need better symbol matching */
     for(sym = iscn->syms->head; sym; sym = sym->next)
@@ -439,10 +441,13 @@ static void symbol_handler (zbar_decoder_t *dcode)
             sym->quality++;
             zprintf(224, "dup symbol @(%d,%d): dup %s: %.20s\n",
                     x, y, zbar_get_symbol_name(type), data);
-            if(TEST_CFG(iscn, ZBAR_CFG_POSITION))
+            if(TEST_CFG(iscn, ZBAR_CFG_POSITION)) {
+                if (bars_len)
+                    sym_add_point(sym, x + -iscn->dx * bars_len, y + -iscn->dy * bars_len, 0, 0);
                 /* add new point to existing set */
                 /* FIXME should be polygon */
                 sym_add_point(sym, x, y, iscn->dx, iscn->dy);
+            }
             return;
         }
 
@@ -454,6 +459,8 @@ static void symbol_handler (zbar_decoder_t *dcode)
 
     /* initialize first point */
     if(TEST_CFG(iscn, ZBAR_CFG_POSITION)) {
+        if (bars_len)
+            sym_add_point(sym, x + -iscn->dx * bars_len, y + -iscn->dy * bars_len, 0, 0);
         zprintf(192, "new symbol @(%d,%d): %s: %.20s\n",
                 x, y, zbar_get_symbol_name(type), data);
         sym_add_point(sym, x, y, iscn->dx, iscn->dy);

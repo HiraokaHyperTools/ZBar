@@ -347,7 +347,7 @@ char *zbar_symbol_xml (const zbar_symbol_t *sym,
     TMPL_COPY(">");
     if (sym->npts >= 1) {
         int x;
-        TMPL_COPY("<pts2>");
+        TMPL_COPY("<pts2 ver=\"2\">");
         for (x = 0; x < (sym->npts); x++) {
             if (x != 0) {
                 TMPL_COPY(" ");
