@@ -30,14 +30,16 @@ bool ImageUtilSetImageIndex(MagickWand *wand, int index)
 	if (wand->image.Load(wand->filePath.c_str()))
 	{
 		wand->image.AlphaDelete();
+		wand->exceptionType = UndefinedException;
+		wand->exceptionMessage.clear();
+		return true;
 	}
 	else
 	{
 		wand->exceptionType = CorruptImageError;
+		wand->exceptionMessage.assign(wand->image.GetLastError());
+		return false;
 	}
-
-	wand->exceptionMessage.assign(wand->image.GetLastError());
-	return false;
 }
 
 unsigned long ImageUtilGetImageWidth(MagickWand *wand)
